@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Costs</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="costs.html">
+<div class="wrap">
+  <header class="hero small">
+    <div class="eyebrow"><span class="sq"></span>Shortlist, December 2026</div>
+    <h1>Costs</h1>
+    <p class="sub">What Dad would pay, and how it adds up. New rules started on 1 November 2025; rates shown apply from 20 September 2026.</p>
+    <div class="answer"><b>In short:</b> there are two parts. The room itself (a refundable lump sum, a daily payment, or a mix), plus daily fees that depend on Dad's means test. Clinical care is fully paid by the government. At the highest fees, the cheapest top pick room comes to about $115,000 a year.</div>
+  </header>
+
+  <section>
+    <div class="sh"><span class="sq"></span><h2>Yearly cost calculator</h2></div>
+    <div class="calc">
+      <div>
+        <div class="field"><label for="cHome">Home</label><select id="cHome"></select></div>
+        <div class="field"><label for="cPrice">Room price (lump sum) <output id="oPrice"></output></label><input type="range" id="cPrice" step="1000"><div class="small muted" id="cRange"></div></div>
+        <div class="field"><label for="cSplit">Paid as a lump sum <output id="oSplit"></output></label><input type="range" id="cSplit" min="0" max="100" step="5" value="0"><div class="small muted">The rest is paid as a daily payment. 0% means fully daily, 100% means fully lump sum.</div></div>
+        <div class="field"><label>Means test result</label>
+          <div class="seg" id="cMeans"><button data-v="full" class="on">Full means (highest fees)</button><button data-v="low">Low means</button></div>
+          <div class="small muted" style="margin-top:6px" id="cMeansNote"></div>
+        </div>
+      </div>
+      <div class="out">
+        <div class="small muted">Estimated cost in the first year</div>
+        <div class="big" id="cYear"></div>
+        <dl id="cDl"></dl>
+        <p class="small muted" id="cCompare" style="margin:14px 0 0"></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="sq"></span><h2>Yearly cost at every home</h2></div>
+    <p class="small muted" style="margin:0 0 10px">Full means, paid fully as a daily payment. <span class="seg" id="bRoom" style="vertical-align:middle;margin-left:6px"><button data-v="min" class="on">Cheapest room</button><button data-v="max">Dearest room</button></span></p>
+    <div class="chartbox"><svg id="bars" viewBox="0 0 780 520" width="100%" role="img" aria-label="Bar chart of yearly cost at each home"></svg><div class="tip" id="tip2"></div></div>
+  </section>
+
+  <section style="padding-bottom:60px">
+    <div class="sh"><span class="sq"></span><h2>How the fees work</h2></div>
+    <div class="two">
+      <div>
+        <table class="fees">
+          <tr><th>Fee</th><th>Who pays</th><th>Amount</th></tr>
+          <tr><td>Basic daily fee</td><td>Everyone. Covers meals, cleaning, laundry and utilities.</td><td>$68.93/day (about $25,159/year)</td></tr>
+          <tr><td>Hotelling contribution</td><td>Means tested</td><td>Up to $22.15/day</td></tr>
+          <tr><td>Non-clinical care contribution</td><td>Means tested. Lifetime cap $140,652.80; stops after 4 years.</td><td>Up to $109.45/day</td></tr>
+          <tr><td>Accommodation</td><td>Lump sum, daily payment or a mix. Paid by government for low-means residents (supplement up to $73.73/day).</td><td>Set by each home</td></tr>
+          <tr><td>Clinical care</td><td>Government</td><td>Nil</td></tr>
+        </table>
+      </div>
+      <div>
+        <ul class="tidy">
+          <li><b>Lump sum (RAD):</b> the provider keeps 2% a year for up to 5 years (10% at most). The rest is refunded.</li>
+          <li><b>Daily payment (DAP):</b> the lump sum times the interest rate (MPIR, 8.51% from 1 October 2026), divided by 365. Indexed twice a year.</li>
+          <li>Where this site says "about", the lump sum has been worked out from the home's daily payment at 8.51%.</li>
+          <li>Prices are published maximums and change. The final price is agreed in writing, and homes may negotiate.</li>
+        </ul>
+        <div class="callout"><p><b>Worked example (full means):</b> a $495,000 room at Doutta Galla Footscray paid daily is about $115/day, plus up to $200.53/day in fees, so about $115,300 a year. An $850,000 South Melbourne room comes to about $145,500 a year, so about $30,000 a year more.</p></div>
+        <p class="small muted">Sources: health.gov.au, Schedule of fees and charges for residential care from 20 September 2026; and Understanding fees for aged care homes, 1 November 2025 fee arrangements.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const MPIR=0.0851, FEES={full:68.93+22.15+109.45, low:68.93};
+let means="full";
+$("#cHome").innerHTML=H.map(h=>`<option value="${h.id}">${h.id}. ${esc(h.name)}</option>`).join("");
+if(byId[+param("home")]) $("#cHome").value=param("home");
+$("#cHome").onchange=calcHome; $("#cPrice").oninput=calc; $("#cSplit").oninput=calc;
+document.querySelectorAll("#cMeans button").forEach(b=>b.onclick=()=>{ means=b.dataset.v; document.querySelectorAll("#cMeans button").forEach(x=>x.classList.toggle("on",x===b)); calc(); });
+function calcHome(){
+  const h=byId[+$("#cHome").value], p=$("#cPrice");
+  p.min=h.lump[0]; p.max=h.lump[1]; p.value=h.lump[0]; p.disabled=h.lump[0]===h.lump[1];
+  $("#cRange").textContent = h.lump[0]===h.lump[1] ? `One published price: ${money(h.lump[0])}` : `Rooms range from ${money(h.lump[0])} to ${money(h.lump[1])}`;
+  calc();
+}
+function calc(){
+  const h=byId[+$("#cHome").value], price=+$("#cPrice").value, split=+$("#cSplit").value/100;
+  $("#oPrice").textContent=money(price); $("#oSplit").textContent=Math.round(split*100)+"%";
+  const lumpPaid=price*split, dap=(price-lumpPaid)*MPIR/365, fees=FEES[means], low=means==="low";
+  const perDay=(low?0:dap)+fees, year=perDay*365;
+  $("#cMeansNote").textContent = low
+    ? "Low means: pays the basic daily fee only, and the government covers accommodation (up to $73.73/day). The home may limit which rooms are available."
+    : "Full means: basic daily fee $68.93 + hotelling up to $22.15 + non-clinical care up to $109.45 = $200.53/day.";
+  $("#cYear").textContent=money(year)+" a year";
+  $("#cDl").innerHTML=`
+    <dt>Lump sum paid upfront (refundable)</dt><dd>${low?"Nil":money(lumpPaid)}</dd>
+    <dt>Daily accommodation payment</dt><dd>${low?"Government":"$"+dap.toFixed(2)+"/day"}</dd>
+    <dt>Fees</dt><dd>$${fees.toFixed(2)}/day</dd>
+    <dt>Total per day</dt><dd class="tot">$${perDay.toFixed(2)}</dd>
+    <dt>Kept from the lump sum each year (2%, up to 5 years)</dt><dd>${low||!lumpPaid?"Nil":money(lumpPaid*0.02)}</dd>`;
+  const base=byId[1], baseYear=((low?0:base.lump[0]*MPIR/365)+fees)*365;
+  $("#cCompare").textContent = h.id===1 && price===base.lump[0] && split===0 ? "This is the cheapest top pick room, paid daily."
+    : `Compared with the cheapest top pick room (Doutta Galla Footscray at ${money(base.lump[0])}, paid daily): ${year>=baseYear?"about "+money(year-baseYear)+" a year more":"about "+money(baseYear-year)+" a year less"}. Paying more as a lump sum lowers the yearly cost but ties up the money. The non-clinical care fee stops after 4 years or at the lifetime cap.`;
+}
+calcHome();
+
+let barRoom="min";
+(function(){
+  const svg=$("#bars"), NS="http://www.w3.org/2000/svg", W=780, m={l:250,r:80,t:10,b:30}, rowH=26;
+  const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const q in a)e.setAttribute(q,a[q]);p.appendChild(e);return e;};
+  const tip=$("#tip2"), box=svg.parentNode;
+  document.querySelectorAll("#bRoom button").forEach(b=>b.onclick=()=>{ barRoom=b.dataset.v; document.querySelectorAll("#bRoom button").forEach(x=>x.classList.toggle("on",x===b)); draw(); });
+  function draw(){
+    svg.innerHTML="";
+    const yr=h=>((barRoom==="min"?h.day[0]:h.day[1])+FEES.full)*365;
+    const list=[...H].sort((a,b)=>yr(a)-yr(b));
+    const max=Math.ceil(Math.max(...list.map(yr))/50000)*50000;
+    const Ht=m.t+m.b+list.length*rowH; svg.setAttribute("viewBox",`0 0 ${W} ${Ht}`);
+    const x=v=>m.l+v/max*(W-m.l-m.r);
+    for(let v=0;v<=max;v+=50000){ el("line",{x1:x(v),x2:x(v),y1:m.t,y2:Ht-m.b,stroke:"#E3E3EB"}); el("text",{x:x(v),y:Ht-m.b+18,"text-anchor":"middle","font-size":11.5,fill:"#5E5E6E"}).textContent=k(v); }
+    list.forEach((h,i)=>{
+      const yy=m.t+i*rowH, g=el("g",{style:"cursor:pointer"});
+      el("rect",{x:0,y:yy,width:W,height:rowH,fill:S.sel===h.id?"#F1EDFE":"transparent"},g);
+      el("circle",{cx:m.l-226,cy:yy+rowH/2,r:9,fill:h.top?"#5329E7":"#8A8A99"},g);
+      el("text",{x:m.l-226,y:yy+rowH/2+4,"text-anchor":"middle","font-size":10,"font-weight":700,fill:"#fff"},g).textContent=h.id;
+      el("text",{x:m.l-210,y:yy+rowH/2+4,"font-size":12.5,fill:"#26262E"},g).textContent=h.name.length>30?h.name.slice(0,29)+"…":h.name;
+      el("rect",{x:m.l,y:yy+5,width:Math.max(1,x(yr(h))-m.l),height:rowH-10,rx:3,fill:h.top?"#5329E7":"#B9B9C6"},g);
+      el("text",{x:x(yr(h))+6,y:yy+rowH/2+4,"font-size":12,"font-weight":700,fill:h.top?"#5329E7":"#5E5E6E"},g).textContent=k(yr(h));
+      g.onclick=()=>select(h.id);
+      g.onmouseenter=e=>{ tip.innerHTML=`<b>${h.id}. ${esc(h.name)}</b><br>${barRoom==="min"?"Cheapest":"Dearest"} room: $${(barRoom==="min"?h.day[0]:h.day[1]).toFixed(2)}/day<br>Plus fees $200.53/day<br>About ${money(yr(h))} a year`; tip.style.opacity=1; placeTip(tip,box,e); };
+      g.onmousemove=e=>placeTip(tip,box,e); g.onmouseleave=()=>tip.style.opacity=0;
+    });
+  }
+  listeners.push(draw); draw();
+})();
+</script>
+</body>
+</html>

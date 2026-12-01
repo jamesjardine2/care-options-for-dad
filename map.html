@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="map.html">
+<div class="wrap">
+  <header class="hero small">
+    <div class="eyebrow"><span class="sq"></span>Shortlist, December 2026</div>
+    <h1>Where they are</h1>
+    <p class="sub">Dashed rings show 5 km and 10 km from the CBD. Violet pins are the top picks. Tap a pin for a summary.</p>
+  </header>
+
+  <section>
+    <details class="callout" style="margin-top:0" id="fwrap"><summary style="cursor:pointer;font-weight:700;color:var(--violet)">Filters <span class="muted small" id="fsum"></span></summary><div id="filterbox" style="margin-top:12px"></div></details>
+    <div class="chart-row">
+      <div id="map"></div>
+      <ul class="legend" id="maplegend"></ul>
+    </div>
+    <p class="small muted">Most positions come from OpenStreetMap address lookups. Homes 6, 7, 17 and 18 only matched to their street, so their pins are approximate.</p>
+  </section>
+
+  <section style="padding-bottom:60px">
+    <div class="sh"><span class="sq"></span><h2>Getting around in a power chair</h2></div>
+    <div class="two">
+      <ul class="tidy">
+        <li><b>Only low-floor trams work for a power chair.</b> Yarra Trams low-floor routes: 11, 19, 30, 96 and 109. Routes 1, 3, 12, 35, 57, 59, 64, 67, 70, 75, 78 and 82 are high-floor.</li>
+        <li><b>Both stops need level access,</b> the one near the home and the one at the other end.</li>
+        <li><b>Route 109</b> is level access at every stop from Casino/MCEC to Beacon Cove, including Montague St, North Port and Graham St. Good for Port Melbourne.</li>
+        <li><b>Route 96</b> (low-floor) runs through South Melbourne, near Emerald Hill (10) and Napier Street (11). <b>Route 19</b> (low-floor) runs up Sydney Rd near Coburg North Villa (5).</li>
+      </ul>
+      <ul class="tidy">
+        <li><b>No trams in Williamstown or Altona.</b> Trains on the Williamstown and Werribee lines have a driver-assisted ramp at the front door of the train.</li>
+        <li>Footscray (1, 3, 7), Yarraville (6) and Newport (4) homes are all near stations on these lines.</li>
+        <li>CraigCare Moonee Ponds (2) is on Route 59, which is high-floor, so plan on trains, buses or taxis from there.</li>
+        <li>St Kilda Rd routes near Coppin Centre (13) and Bupa Windsor (12) are a mix of high and low-floor trams. Check the timetable for low-floor services.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/common.js"></script>
+<script>
+filterWidget($("#filterbox"));
+const fsum=()=>{ $("#fsum").textContent = S.filtersOn ? `(on: ${H.filter(passes).length} of 18 shown)` : "(showing all 18)"; };
+listeners.push(fsum); fsum();
+legend($("#maplegend"), H);
+
+const cbd=[-37.8136,144.9631];
+const map=L.map("map",{scrollWheelZoom:false}).setView([-37.80,144.90],12);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+[5,10].forEach(r=>{
+  L.circle(cbd,{radius:r*1000,color:"#5329E7",weight:1.5,dashArray:"6 6",fill:false,interactive:false}).addTo(map);
+  L.marker([cbd[0],cbd[1]-r/(111.32*Math.cos(cbd[0]*Math.PI/180))],{icon:L.divIcon({className:"",html:`<span class="ringlbl">${r} km</span>`,iconSize:[40,18],iconAnchor:[20,9]}),interactive:false}).addTo(map);
+});
+L.marker(cbd,{icon:L.divIcon({className:"",html:'<div class="cbd"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).bindTooltip("Melbourne CBD",{direction:"top"}).addTo(map);
+const PIN_OFF={1:[-4,-12],3:[-14,6],7:[14,4],10:[-13,2],11:[13,-2],17:[-9,0],18:[9,0]};
+const markers={};
+H.forEach(h=>{
+  const o=PIN_OFF[h.id]||[0,0];
+  const icon=()=>L.divIcon({className:"",html:`<div class="pin${h.top?" top":""}${passes(h)?"":" off"}${S.sel===h.id?" sel":""}">${h.id}</div>`,iconSize:[28,28],iconAnchor:[14-o[0],14-o[1]],popupAnchor:[o[0],o[1]-12]});
+  const mk=L.marker([h.lat,h.lon],{icon:icon(),zIndexOffset:h.top?500:0,riseOnHover:true}).addTo(map);
+  mk.bindPopup(`<b>${h.id}. <a href="${h.url}" target="_blank" rel="noopener">${esc(h.name)}</a></b><br>${esc(h.suburb)}, about ${h.km} km${h.approx?" (pin approximate)":""}<br>${stars(h.q.overall)}<br>${esc(h.rooms)}<br><b style="color:#5329E7">${lumpText(h)}</b><br>${esc(h.go)}<br><button class="link" onclick="select(${h.id})">More details</button>`);
+  mk.on("mouseover",()=>hover(h.id,true)); mk.on("mouseout",()=>hover(h.id,false));
+  markers[h.id]={mk,icon};
+});
+map.fitBounds(L.latLngBounds(H.map(h=>[h.lat,h.lon])).pad(0.08));
+listeners.push(()=>H.forEach(h=>markers[h.id].mk.setIcon(markers[h.id].icon())));
+hoverHooks.push((id,on)=>{ const e=markers[id]&&markers[id].mk.getElement(); if(e){ e.querySelector(".pin").style.transform=on?"scale(1.3)":""; } });
+const start=+param("home");
+if(byId[start]){ const m=markers[start].mk; map.setView(m.getLatLng(),14); m.openPopup(); }
+</script>
+</body>
+</html>

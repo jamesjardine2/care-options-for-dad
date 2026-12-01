@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare homes</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-page="compare.html">
+<div class="wrap">
+  <header class="hero small">
+    <div class="eyebrow"><span class="sq"></span>Shortlist, December 2026</div>
+    <h1>Compare homes</h1>
+    <p class="sub">All 18 homes side by side. Use the filters to narrow the list; they also apply on the Map page.</p>
+  </header>
+
+  <section>
+    <div id="filterbox"></div>
+  </section>
+
+  <section style="padding-top:10px">
+    <div class="sh"><span class="sq"></span><h2>Space for the money</h2></div>
+    <p class="lede">Each line runs from a home's cheapest ensuite room to its dearest. Up and to the left is better: more space for less money. The shaded box is the sweet spot set by the sliders above. Hover or tap a line for details.</p>
+    <div class="chart-row">
+      <div class="chartbox"><svg id="chart" viewBox="0 0 780 470" width="100%" role="img" aria-label="Chart of room size against lump sum price"></svg><div class="tip" id="tip"></div></div>
+      <div>
+        <ul class="legend" id="legend"></ul>
+        <p class="small muted">The Alba (14) costs about $1.1m to $2.4m and CaSPA South Port (15) has 10.24 m² rooms with no ensuite, so both sit off the chart.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="sq"></span><h2>All options at a glance</h2></div>
+    <p class="small" id="tFilt" style="display:none;margin:0 0 10px"></p>
+    <div class="tbar">
+      <p class="small muted" style="margin:0">Green is good, amber means check or a trade-off, red means no. Click a column heading to sort. "Ask about physio" means the home does not say online. Turning space is judged from room size only, so measure on visits.</p>
+      <button class="btn ghost" id="regroup" style="display:none">Group by area again</button>
+    </div>
+    <div class="tablewrap"><table class="grid" id="grid"></table></div>
+  </section>
+
+  <section style="padding-bottom:60px">
+    <div class="sh"><span class="sq"></span><h2>Also checked, not shortlisted</h2></div>
+    <ul class="tidy">
+      <li><b>Kew, Hawthorn and Malvern</b> (St Vincent's Kew, Uniting AgeWell Hawthorn, Resthaven Malvern, Kew Grove): good rooms but mostly $750,000 to $950,000 or more.</li>
+      <li><b>Bupa Coburg and Bupa Caulfield:</b> ensuite rooms only 11 to 17 m². <b>Royal Freemasons Footscray and Hope Brunswick:</b> mainly shared rooms or shared bathrooms.</li>
+      <li><b>Further west</b> (Point Cook Manor 18 to 20 m² from about $450,000; TriCare Williams Landing 32 m² studios with electric ceiling hoist, $850,000; Benetas St George's; Altona Gardens): well past 10 km with no clear advantage.</li>
+      <li><b>Ruled out for shared bathrooms:</b> Estia Altona Meadows, Mercy Place Newport. <b>Wintringham Williamstown and Sacred Heart St Kilda</b> mainly serve people with disadvantage or homelessness backgrounds.</li>
+    </ul>
+  </section>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/common.js"></script>
+<script>
+filterWidget($("#filterbox"));
+legend($("#legend"), H.filter(h=>h.pts));
+
+/* scatter chart */
+(function(){
+  const svg=$("#chart"), W=780, Ht=470, m={l:62,r:20,t:18,b:52};
+  const X0=350,X1=1000,Y0=12,Y1=40;
+  const x=v=>m.l+(v-X0)/(X1-X0)*(W-m.l-m.r), y=v=>Ht-m.b-(v-Y0)/(Y1-Y0)*(Ht-m.t-m.b);
+  const NS="http://www.w3.org/2000/svg";
+  const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const q in a)e.setAttribute(q,a[q]);p.appendChild(e);return e;};
+  for(let v=400;v<=1000;v+=100){ el("line",{x1:x(v),x2:x(v),y1:y(Y0),y2:y(Y1),stroke:"#E3E3EB"}); el("text",{x:x(v),y:Ht-m.b+20,"text-anchor":"middle","font-size":12,fill:"#5E5E6E"}).textContent=k(v*1000); }
+  for(let v=12;v<=40;v+=4){ el("line",{x1:x(X0),x2:x(X1),y1:y(v),y2:y(v),stroke:"#E3E3EB"}); el("text",{x:m.l-10,y:y(v)+4,"text-anchor":"end","font-size":12,fill:"#5E5E6E"}).textContent=v; }
+  el("text",{x:(m.l+W-m.r)/2,y:Ht-10,"text-anchor":"middle","font-size":13,"font-weight":700,fill:"#0C0C0F"}).textContent="Lump sum (refundable deposit)";
+  el("text",{x:16,y:(m.t+Ht-m.b)/2,"text-anchor":"middle","font-size":13,"font-weight":700,fill:"#0C0C0F",transform:`rotate(-90 16 ${(m.t+Ht-m.b)/2})`}).textContent="Room size (m²)";
+  const sweet=el("rect",{fill:"#F1EDFE",stroke:"#5329E7","stroke-dasharray":"4 4","stroke-width":1});
+  svg.insertBefore(sweet, svg.firstChild);
+  const sweetLbl=el("text",{"font-size":12,"font-weight":700,fill:"#5329E7"});
+  const drawSweet=()=>{ const xr=Math.min(Math.max(S.maxLump/1000,X0),X1), yb=Math.min(Math.max(S.minSize,Y0),Y1);
+    sweet.setAttribute("x",x(X0)); sweet.setAttribute("y",y(Y1)); sweet.setAttribute("width",x(xr)-x(X0)); sweet.setAttribute("height",y(yb)-y(Y1));
+    sweetLbl.setAttribute("x",x(X0)+8); sweetLbl.setAttribute("y",y(Y1)+18);
+    sweetLbl.textContent=`Sweet spot: ${S.minSize} m² or more for ${money(S.maxLump)} or less`; };
+  const items=H.filter(h=>h.pts).sort((a,b)=>a.top-b.top);
+  const layer=el("g",{}), bl=el("g",{}), nodes={};
+  const tip=$("#tip"), box=svg.parentNode;
+  const showTip=(e,h)=>{ tip.innerHTML=`<b>${h.id}. ${esc(h.name)}</b><br>${esc(h.rooms)}<br>${lumpText(h)}<br>${dayText(h)}`; tip.style.opacity=1; placeTip(tip,box,e); };
+  const wire=(g,h)=>{ g.onmouseenter=e=>{hover(h.id,true);showTip(e,h);}; g.onmousemove=e=>placeTip(tip,box,e); g.onmouseleave=()=>{hover(h.id,false);tip.style.opacity=0;}; g.onclick=()=>select(h.id); };
+  items.forEach(h=>{
+    const g=el("g",{style:"cursor:pointer"},layer), c=h.top?"#5329E7":"#8A8A99";
+    const p=h.pts.map(q=>[x(q[0]),y(q[1])]); let vis;
+    if(p.length>1){ vis=el("line",{x1:p[0][0],y1:p[0][1],x2:p[1][0],y2:p[1][1],stroke:c,"stroke-width":h.top?5:4,"stroke-linecap":"round"},g);
+      el("line",{x1:p[0][0],y1:p[0][1],x2:p[1][0],y2:p[1][1],stroke:"transparent","stroke-width":18},g); }
+    p.forEach(q=>el("circle",{cx:q[0],cy:q[1],r:h.top?5.5:4.5,fill:"#fff",stroke:c,"stroke-width":2.5},g));
+    nodes[h.id]={g,vis,anchor:p[0]}; wire(g,h);
+  });
+  const R=11, B=items.map(h=>({h,ax:nodes[h.id].anchor[0],ay:nodes[h.id].anchor[1],x:nodes[h.id].anchor[0]-17,y:nodes[h.id].anchor[1]}));
+  const manual={18:[0,10],7:[0,-4],16:[0,-6]};
+  B.forEach(b=>{const o=manual[b.h.id]; if(o){b.x+=o[0];b.y+=o[1];}});
+  for(let it=0;it<120;it++){ for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){
+    const a=B[i],b=B[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||0.01,need=2*R+3;
+    if(d<need){const push=(need-d)/2, ux=dx/d*0.3, uy=(dy/d)||1; a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;} } }
+  B.forEach(b=>{
+    const g=el("g",{style:"cursor:pointer"},bl);
+    if(Math.hypot(b.x-b.ax,b.y-b.ay)>R+8) el("line",{x1:b.ax,y1:b.ay,x2:b.x,y2:b.y,stroke:"#B9B9C6","stroke-width":1},g);
+    el("circle",{cx:b.x,cy:b.y,r:R,fill:b.h.top?"#5329E7":"#8A8A99",stroke:"#fff","stroke-width":2},g);
+    el("text",{x:b.x,y:b.y+4,"text-anchor":"middle","font-size":11.5,"font-weight":700,fill:"#fff"},g).textContent=b.h.id;
+    nodes[b.h.id].badge=g; wire(g,b.h);
+  });
+  svg.appendChild(sweetLbl);
+  function paint(hid){ items.forEach(h=>{ const n=nodes[h.id], on=passes(h), hi=(hid===h.id)||(S.sel===h.id);
+      n.g.style.opacity=on?1:.15; n.badge.style.opacity=on?1:.2;
+      if(n.vis) n.vis.setAttribute("stroke-width",hi?8:(h.top?5:4));
+      if(hi) layer.appendChild(n.g); }); }
+  hoverHooks.push((id,on)=>paint(on?id:null));
+  listeners.push(()=>{drawSweet();paint(null);});
+  drawSweet(); paint(null);
+})();
+
+/* table */
+const tone = v => `t-${v}`;
+const COLS=[
+  {k:"name",t:"Home and website",sort:h=>h.id},
+  {k:"stars",t:"Govt stars",sort:h=>-(h.q.overall||0)},
+  {k:"rooms",t:"Rooms",sort:h=>-sizeMax(h)},
+  {k:"turn",t:"Turning space",tone:true,sort:h=>"gar".indexOf(h.turn[0])},
+  {k:"ens",t:"Own ensuite",tone:true,sort:h=>"gar".indexOf(h.ens[0])},
+  {k:"bed",t:"Own bedroom",tone:true,sort:h=>"gar".indexOf(h.bed[0])},
+  {k:"mob",t:"Mobility support",tone:true,sort:h=>"gar".indexOf(h.mob[0])},
+  {k:"lump",t:"Lump sum",sort:h=>h.lump[0]},
+  {k:"day",t:"Daily room payment",sort:h=>h.day[0]},
+  {k:"go",t:"Getting around",sort:h=>h.low?0:1},
+  {k:"verdict",t:"Verdict",tone:true,sort:h=>"gar".indexOf(h.verdict[0])}
+];
+let sortBy=null, sortDir=1;
+function rowHtml(h){
+  const td=c=>{
+    if(c.k==="name") return `<td><div class="nm">${badge(h)}<div><a href="${h.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(h.name)}</a><div class="muted">${esc(h.suburb)}, about ${h.km} km</div></div></div></td>`;
+    if(c.k==="stars") return `<td class="${tone(starTone(h.q.overall))}">${h.q.overall==null?"Not rated":h.q.overall+" of 5"}</td>`;
+    if(c.tone){ const v=h[c.k]; return `<td class="${tone(v[0])}">${esc(v[1])}</td>`; }
+    if(c.k==="lump") return `<td>${lumpText(h)}</td>`;
+    if(c.k==="day") return `<td>${dayText(h)}</td>`;
+    return `<td>${esc(h[c.k])}</td>`;
+  };
+  return `<tr class="row" data-id="${h.id}">${COLS.map(td).join("")}</tr>`;
+}
+function renderTable(){
+  const head=`<tr>${COLS.map((c,i)=>`<th data-i="${i}">${c.t}<span class="arr">${sortBy===i?(sortDir>0?"▲":"▼"):"⇅"}</span></th>`).join("")}</tr>`;
+  const vis=H.filter(passes); let body="";
+  if(sortBy==null){
+    for(const g of Object.keys(G)){ const rows=vis.filter(h=>h.g===g); if(!rows.length) continue;
+      body+=`<tr class="band"><td colspan="${COLS.length}">${esc(G[g])}</td></tr>`+rows.map(rowHtml).join(""); }
+  } else { const f=COLS[sortBy].sort; body=[...vis].sort((a,b)=>(f(a)-f(b))*sortDir||a.id-b.id).map(rowHtml).join(""); }
+  if(!vis.length) body=`<tr><td colspan="${COLS.length}" class="muted" style="text-align:center;padding:24px">No homes match these filters.</td></tr>`;
+  $("#grid").innerHTML=`<thead>${head}</thead><tbody>${body}</tbody>`;
+  $("#regroup").style.display=sortBy==null?"none":"inline-block";
+  const tf=$("#tFilt"); tf.style.display=S.filtersOn?"block":"none";
+  tf.innerHTML=`<b style="color:#5329E7">Filtered:</b> showing ${vis.length} of 18 homes. <button class="link" onclick="document.getElementById('fReset').click()">Show all</button>`;
+  $("#grid").querySelectorAll("th").forEach(th=>th.onclick=()=>{ const i=+th.dataset.i; if(sortBy===i) sortDir*=-1; else {sortBy=i;sortDir=1;} renderTable(); });
+  $("#grid").querySelectorAll("tr.row").forEach(tr=>{ const id=+tr.dataset.id; tr.classList.toggle("sel",S.sel===id);
+    tr.onclick=()=>select(id); tr.onmouseenter=()=>hover(id,true); tr.onmouseleave=()=>hover(id,false); });
+}
+$("#regroup").onclick=()=>{sortBy=null;renderTable();};
+listeners.push(renderTable); refresh();
+</script>
+</body>
+</html>
